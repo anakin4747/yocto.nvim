@@ -59,3 +59,7 @@ Tests may be no longer than 3s without a test failing catching that.
 This makes it so that this test needs to be changed to enforce approval to
 increase that 3s limit
 
+---
+
+Give a kind notification if the build/conf/bblayers.conf does not exist so that
+if its not working the users at least have a clue
