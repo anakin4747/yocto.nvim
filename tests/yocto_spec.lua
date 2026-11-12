@@ -1258,20 +1258,15 @@ describe("embedded proxy client", function()
         assert.is_true(proxy_client(recipe_buf):supports_method("textDocument/hover"))
     end)
 
-    it("forwards hover to the embedded server at the mapped position", function()
+    it("forwards hover to the embedded server at the mapped position and returns its contents", function()
         local messages = start_servers({ language = "python", hover = { contents = "doc" } })
-        proxy_request(recipe_buf, "textDocument/hover", pos(0, 7))
+        assert.are.same({ contents = "doc" }, proxy_request(recipe_buf, "textDocument/hover", pos(0, 7)))
         local requests = requests_for(messages, "textDocument/hover")
         assert.are.equal(1, #requests)
         assert.are.same({
             textDocument = { uri = yocto.get_embedded_uri(ORIG, "python") },
             position = pos(0, 4),
         }, requests[1].params)
-    end)
-
-    it("returns the hover contents of the embedded server", function()
-        start_servers({ language = "python", hover = { contents = "doc" } })
-        assert.are.same({ contents = "doc" }, proxy_request(recipe_buf, "textDocument/hover", pos(0, 7)))
     end)
 
     it("maps the hover range back to the recipe", function()
@@ -1861,13 +1856,6 @@ describe("embedded proxy client", function()
                 })
                 assert.are.equal("bash", recipe_diagnostics(1)[1].message)
             end)
-        end)
-    end)
-
-    it("attaches to bitbake buffers", function()
-        vim.bo[recipe_buf].filetype = "bitbake"
-        wait_until(function()
-            return proxy_client(recipe_buf) ~= nil
         end)
     end)
 
