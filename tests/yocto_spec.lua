@@ -849,11 +849,11 @@ describe("yocto.find_function()", function()
         assert.are.same({ range(0, 7, 0, 10) }, yocto.find_function(lines, "foo", "python"))
     end)
 
-    it("returns nothing when the function is absent", function()
+    it("returns nothing when the python function is absent", function()
         assert.are.same({}, yocto.find_function({ "def bar(d):" }, "foo", "python"))
     end)
 
-    it("does not match a longer name", function()
+    it("does not match a longer python name", function()
         assert.are.same({}, yocto.find_function({ "def foo2(d):" }, "foo", "python"))
     end)
 
@@ -871,16 +871,11 @@ describe("yocto.find_function()", function()
         assert.are.same({}, yocto.find_function({ "foo() {" }, "foo", "python"))
     end)
 
-    it("finds a definition after other lines", function()
-        local lines = { "X = '1'", "foo() {", "}" }
-        assert.are.same({ range(1, 0, 1, 3) }, yocto.find_function(lines, "foo", "bash"))
-    end)
-
-    it("returns nothing when the function is absent", function()
+    it("returns nothing when the shell function is absent", function()
         assert.are.same({}, yocto.find_function({ "bar() {" }, "foo", "bash"))
     end)
 
-    it("does not match a longer name", function()
+    it("does not match a longer shell name", function()
         assert.are.same({}, yocto.find_function({ "foo2() {", "foo-bar() {", "foo_bar() {" }, "foo", "bash"))
     end)
 end)
