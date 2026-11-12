@@ -2020,8 +2020,7 @@ describe("default storage_dir", function()
 
     it("is inside the neovim session temp directory removed on exit", function()
         local session_tmp = vim.fs.dirname(vim.fn.tempname())
-        local storage_dir = require("yocto").storage_dir
-        assert.are.equal(session_tmp, vim.fs.dirname(storage_dir))
+        assert.are.equal(session_tmp, vim.fs.dirname(yocto.storage_dir))
     end)
 end)
 
