@@ -662,20 +662,13 @@ describe("vim.lsp.config.yocto_*", function()
         end
     end)
 
-    it("enables yocto_bash for sh when no other config is enabled", function()
-        open_with_filetype("sh")
-        assert.is_true(vim.lsp.is_enabled("yocto_bash"))
-    end)
-
-    it("enables yocto_python for python when no other config is enabled", function()
-        open_with_filetype("python")
-        assert.is_true(vim.lsp.is_enabled("yocto_python"))
-    end)
-
-    it("enables yocto_bitbake for bitbake when no other config is enabled", function()
-        open_with_filetype("bitbake")
-        assert.is_true(vim.lsp.is_enabled("yocto_bitbake"))
-    end)
+    for _, case in ipairs({ { "sh", "yocto_bash" }, { "python", "yocto_python" }, { "bitbake", "yocto_bitbake" } }) do
+        local filetype, name = case[1], case[2]
+        it("enables " .. name .. " for " .. filetype .. " when no other config is enabled", function()
+            open_with_filetype(filetype)
+            assert.is_true(vim.lsp.is_enabled(name))
+        end)
+    end
 
     it("does not enable the default when a user config is enabled for the filetype", function()
         vim.lsp.config("user_server", { cmd = fake_cmd(), filetypes = { "sh" } })
