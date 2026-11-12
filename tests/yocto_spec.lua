@@ -500,7 +500,7 @@ local function restore_servers()
     register_fake_defaults()
 end
 
-describe("embedded language handler", function()
+describe("yocto.handler()", function()
     local dir
 
     before_each(function()
@@ -625,7 +625,7 @@ describe("embedded language handler", function()
     end)
 end)
 
-describe("default language server configs", function()
+describe("yocto.register_defaults()", function()
     before_each(function()
         for _, name in ipairs(DEFAULT_NAMES) do
             vim.lsp.config[name] = {}
@@ -698,7 +698,7 @@ describe("default language server configs", function()
     end)
 end)
 
-describe("language server selection", function()
+describe("vim.lsp.config.yocto_*", function()
     local buf
 
     local function open_with_filetype(filetype)
@@ -764,7 +764,7 @@ describe("language server selection", function()
     end)
 end)
 
-describe("notification handler registration", function()
+describe("bitbake/EmbeddedLanguageDocs", function()
     before_each(function()
         yocto.storage_dir = vim.fn.tempname()
     end)
@@ -779,7 +779,7 @@ describe("notification handler registration", function()
     end)
 end)
 
-describe("offset conversion", function()
+describe("yocto.position_to_offset()", function()
     local lines = { "ab", "", "cé", "x😀y" }
 
     it("maps the first position to offset 0", function()
@@ -801,6 +801,10 @@ describe("offset conversion", function()
     it("counts astral characters as two utf-16 units", function()
         assert.are.equal(10, yocto.position_to_offset(lines, pos(3, 3)))
     end)
+end)
+
+describe("yocto.offset_to_position()", function()
+    local lines = { "ab", "", "cé", "x😀y" }
 
     it("maps offset 0 to the first position", function()
         assert.are.same(pos(0, 0), yocto.offset_to_position(lines, 0))
@@ -850,64 +854,63 @@ for o = 0, 28 do
     INDEXES[o + 1] = v
 end
 
-describe("position mapping", function()
-    describe("to_embedded_position", function()
-        it("maps through an identity mapping unchanged", function()
-            local lines = { "ab", "c" }
-            assert.are.same(
-                pos(1, 0),
-                yocto.to_embedded_position({ 0, 1, 2, 3, 4 }, lines, lines, pos(1, 0))
-            )
-        end)
-
-        it("maps a name in the function header", function()
-            assert.are.same(
-                pos(0, 4),
-                yocto.to_embedded_position(INDEXES, RECIPE, EMBEDDED, pos(0, 7))
-            )
-        end)
-
-        it("maps a position in the function body", function()
-            assert.are.same(
-                pos(1, 4),
-                yocto.to_embedded_position(INDEXES, RECIPE, EMBEDDED, pos(1, 4))
-            )
-        end)
-
-        it("returns nil past the end of the character indexes", function()
-            assert.is_nil(yocto.to_embedded_position(INDEXES, RECIPE, EMBEDDED, pos(2, 1)))
-        end)
+describe("yocto.to_embedded_position()", function()
+    it("maps through an identity mapping unchanged", function()
+        local lines = { "ab", "c" }
+        assert.are.same(
+            pos(1, 0),
+            yocto.to_embedded_position({ 0, 1, 2, 3, 4 }, lines, lines, pos(1, 0))
+        )
     end)
 
-    describe("to_original_position", function()
-        it("maps a position in the function body back", function()
-            assert.are.same(
-                pos(1, 4),
-                yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(1, 4))
-            )
-        end)
+    it("maps a name in the function header", function()
+        assert.are.same(
+            pos(0, 4),
+            yocto.to_embedded_position(INDEXES, RECIPE, EMBEDDED, pos(0, 7))
+        )
+    end)
 
-        it("maps a name in the function header back", function()
-            assert.are.same(
-                pos(0, 7),
-                yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(0, 4))
-            )
-        end)
+    it("maps a position in the function body", function()
+        assert.are.same(
+            pos(1, 4),
+            yocto.to_embedded_position(INDEXES, RECIPE, EMBEDDED, pos(1, 4))
+        )
+    end)
 
-        it("returns nil for generated text", function()
-            assert.is_nil(yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(0, 1)))
-        end)
+    it("returns nil past the end of the character indexes", function()
+        assert.is_nil(yocto.to_embedded_position(INDEXES, RECIPE, EMBEDDED, pos(2, 1)))
+    end)
 
-        it("uses the first matching index", function()
-            assert.are.same(
-                pos(0, 0),
-                yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(0, 13))
-            )
-        end)
+end)
+
+describe("yocto.to_original_position()", function()
+    it("maps a position in the function body back", function()
+        assert.are.same(
+            pos(1, 4),
+            yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(1, 4))
+        )
+    end)
+
+    it("maps a name in the function header back", function()
+        assert.are.same(
+            pos(0, 7),
+            yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(0, 4))
+        )
+    end)
+
+    it("returns nil for generated text", function()
+        assert.is_nil(yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(0, 1)))
+    end)
+
+    it("uses the first matching index", function()
+        assert.are.same(
+            pos(0, 0),
+            yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(0, 13))
+        )
     end)
 end)
 
-describe("range mapping", function()
+describe("yocto.to_embedded_range()", function()
     it("maps an original range to the embedded document", function()
         assert.are.same(
             range(0, 4, 0, 9),
@@ -931,195 +934,189 @@ describe("range mapping", function()
     end)
 end)
 
-describe("bitbake file scanning", function()
-    describe("find_function python", function()
-        it("finds the name of a python def", function()
-            local lines = { "X = '1'", "def foo(d):", "    pass" }
-            assert.are.same({ range(1, 4, 1, 7) }, yocto.find_function(lines, "foo", "python"))
-        end)
-
-        it("finds the name of a python task", function()
-            local lines = { "python foo () {", "}" }
-            assert.are.same({ range(0, 7, 0, 10) }, yocto.find_function(lines, "foo", "python"))
-        end)
-
-        it("returns nothing when the function is absent", function()
-            assert.are.same({}, yocto.find_function({ "def bar(d):" }, "foo", "python"))
-        end)
-
-        it("does not match a longer name", function()
-            assert.are.same({}, yocto.find_function({ "def foo2(d):" }, "foo", "python"))
-        end)
+describe("yocto.find_function()", function()
+    it("finds the name of a python def", function()
+        local lines = { "X = '1'", "def foo(d):", "    pass" }
+        assert.are.same({ range(1, 4, 1, 7) }, yocto.find_function(lines, "foo", "python"))
     end)
 
-    describe("find_function bash", function()
-        it("finds shell function definitions", function()
-            assert.are.same({
-                range(0, 0, 0, 3),
-                range(1, 0, 1, 3),
-                range(2, 9, 2, 12),
-                range(3, 7, 3, 10),
-            }, yocto.find_function({ "foo() {", "foo () {", "fakeroot foo() {", "export foo() {" }, "foo", "bash"))
-        end)
-
-        it("does not mix up python and shell definitions", function()
-            assert.are.same({}, yocto.find_function({ "python foo () {", "def foo(d):" }, "foo", "bash"))
-            assert.are.same({}, yocto.find_function({ "foo() {" }, "foo", "python"))
-        end)
-
-        it("finds a definition after other lines", function()
-            local lines = { "X = '1'", "foo() {", "}" }
-            assert.are.same({ range(1, 0, 1, 3) }, yocto.find_function(lines, "foo", "bash"))
-        end)
-
-        it("returns nothing when the function is absent", function()
-            assert.are.same({}, yocto.find_function({ "bar() {" }, "foo", "bash"))
-        end)
-
-        it("does not match a longer name", function()
-            assert.are.same({}, yocto.find_function({ "foo2() {", "foo-bar() {", "foo_bar() {" }, "foo", "bash"))
-        end)
+    it("finds the name of a python task", function()
+        local lines = { "python foo () {", "}" }
+        assert.are.same({ range(0, 7, 0, 10) }, yocto.find_function(lines, "foo", "python"))
     end)
 
-    describe("inherited_classes", function()
-        it("lists every class of an inherit line with its position", function()
-            assert.are.same({
-                { name = "foo", position = pos(1, 8) },
-                { name = "bar-baz", position = pos(1, 13) },
-            }, yocto.inherited_classes({ "X = '1'", "inherit foo  bar-baz" }))
-        end)
-
-        it("lists classes of inherit_defer lines", function()
-            assert.are.same(
-                { { name = "foo", position = pos(0, 14) } },
-                yocto.inherited_classes({ "inherit_defer foo" })
-            )
-        end)
-
-        it("ignores lines that only start with inherit", function()
-            assert.are.same({}, yocto.inherited_classes({ "inherited = 'foo'", "INHERIT += 'foo'" }))
-        end)
+    it("returns nothing when the function is absent", function()
+        assert.are.same({}, yocto.find_function({ "def bar(d):" }, "foo", "python"))
     end)
 
-    describe("function_doc bash", function()
-        local function doc_of(lines)
-            return yocto.function_doc(lines, yocto.find_function(lines, "foo", "bash")[1], "bash")
-        end
-
-        it("returns the signature and the comment block above it", function()
-            assert.are.same(
-                { signature = "foo() {", doc = "Does foo.\nOutput: logs" },
-                doc_of({ "# License", "", "# Does foo.", "# Output: logs", "foo() {", "}" })
-            )
-        end)
-
-        it("returns only the signature without an adjacent comment", function()
-            assert.are.same({ signature = "foo() {" }, doc_of({ "# License", "", "foo() {", "}" }))
-            assert.are.same({ signature = "foo() {" }, doc_of({ "foo() {", "}" }))
-        end)
-
-        it("returns the comment block at the top of the body", function()
-            assert.are.same({
-                signature = "foo () {",
-                doc = "Create a wrapper.\n\nUseful for relocation.\n\nUsage: foo FILE",
-            }, doc_of({
-                "foo () {",
-                "\t# Create a wrapper.",
-                "\t#",
-                "\t# Useful for relocation.",
-                "\t#",
-                "\t# Usage: foo FILE",
-                "",
-                "\tcmd=$1",
-                "}",
-            }))
-        end)
-
-        it("joins the comments above and at the top of the body", function()
-            assert.are.same(
-                { signature = "foo() {", doc = "Above.\n\nInside." },
-                doc_of({ "# Above.", "foo() {", "\t# Inside.", "\ttrue", "}" })
-            )
-        end)
-
-        it("ignores comments after code in the body", function()
-            assert.are.same({ signature = "foo() {" }, doc_of({ "foo() {", "\ttrue", "\t# later", "}" }))
-        end)
+    it("does not match a longer name", function()
+        assert.are.same({}, yocto.find_function({ "def foo2(d):" }, "foo", "python"))
     end)
 
-    describe("function_doc python", function()
-        local function doc_of(lines, name)
-            return yocto.function_doc(lines, yocto.find_function(lines, name, "python")[1], "python")
-        end
-
-        it("returns the signature and the dedented docstring", function()
-            assert.are.same({
-                signature = "def foo(d, x=None):",
-                doc = "Split packages.\n\nArguments:\n  x -- a value",
-            }, doc_of({
-                "def foo(d, x=None):",
-                '    """',
-                "    Split packages.",
-                "",
-                "    Arguments:",
-                "      x -- a value",
-                '    """',
-                "    pass",
-            }, "foo"))
-        end)
-
-        it("joins a wrapped signature", function()
-            assert.are.same(
-                { signature = "def foo(d,\n        x):" },
-                doc_of({ "def foo(d,", "        x):", "    pass" }, "foo")
-            )
-        end)
-
-        it("reads one-line and single-quoted docstrings", function()
-            assert.are.same(
-                { signature = "def foo(d):", doc = "One line." },
-                doc_of({ "def foo(d):", '    """One line."""' }, "foo")
-            )
-            assert.are.same(
-                { signature = "def foo(d):", doc = "Quoted." },
-                doc_of({ "def foo(d):", "    '''", "    Quoted.", "    '''" }, "foo")
-            )
-        end)
-
-        it("returns only the signature without a docstring", function()
-            assert.are.same({ signature = "def foo(d):" }, doc_of({ "def foo(d):", "    return 1" }, "foo"))
-        end)
+    it("finds shell function definitions", function()
+        assert.are.same({
+            range(0, 0, 0, 3),
+            range(1, 0, 1, 3),
+            range(2, 9, 2, 12),
+            range(3, 7, 3, 10),
+        }, yocto.find_function({ "foo() {", "foo () {", "fakeroot foo() {", "export foo() {" }, "foo", "bash"))
     end)
 
-    describe("bblayers", function()
-        it("lists the layers of a multi-line BBLAYERS with TOPDIR expanded", function()
-            assert.are.same({ "/p/sources/oe-core/meta", "/abs/meta-x" }, yocto.bblayers({
-                "# comment",
-                'BBLAYERS ?= " \\',
-                "  ${TOPDIR}/../sources/oe-core/meta \\",
-                "  /abs/meta-x \\",
-                '  "',
-            }, "/p/build"))
-        end)
+    it("does not mix up python and shell definitions", function()
+        assert.are.same({}, yocto.find_function({ "python foo () {", "def foo(d):" }, "foo", "bash"))
+        assert.are.same({}, yocto.find_function({ "foo() {" }, "foo", "python"))
+    end)
 
-        it("appends BBLAYERS += entries", function()
-            assert.are.same(
-                { "/a", "/b" },
-                yocto.bblayers({ 'BBLAYERS = "/a"', 'BBLAYERS += "/b"' }, "/p/build")
-            )
-        end)
+    it("finds a definition after other lines", function()
+        local lines = { "X = '1'", "foo() {", "}" }
+        assert.are.same({ range(1, 0, 1, 3) }, yocto.find_function(lines, "foo", "bash"))
+    end)
 
-        it("expands variables of the same file and skips unknown ones", function()
-            assert.are.same({ "/p/sources/meta-a" }, yocto.bblayers({
-                'BSPDIR := "${TOPDIR}/../sources"',
-                'BBLAYERS = "${BSPDIR}/meta-a ${OTHER}/meta-b ${@d.getVar(\'X\')}/meta-c"',
-            }, "/p/build"))
-        end)
+    it("returns nothing when the function is absent", function()
+        assert.are.same({}, yocto.find_function({ "bar() {" }, "foo", "bash"))
+    end)
 
-        it("ignores other variables and returns nothing for an empty file", function()
-            assert.are.same({}, yocto.bblayers({ 'BBPATH = "/x"', 'BBFILES ?= "/y"' }, "/p/build"))
-            assert.are.same({}, yocto.bblayers({}, "/p/build"))
-        end)
+    it("does not match a longer name", function()
+        assert.are.same({}, yocto.find_function({ "foo2() {", "foo-bar() {", "foo_bar() {" }, "foo", "bash"))
+    end)
+end)
+
+describe("yocto.inherited_classes()", function()
+    it("lists every class of an inherit line with its position", function()
+        assert.are.same({
+            { name = "foo", position = pos(1, 8) },
+            { name = "bar-baz", position = pos(1, 13) },
+        }, yocto.inherited_classes({ "X = '1'", "inherit foo  bar-baz" }))
+    end)
+
+    it("lists classes of inherit_defer lines", function()
+        assert.are.same(
+            { { name = "foo", position = pos(0, 14) } },
+            yocto.inherited_classes({ "inherit_defer foo" })
+        )
+    end)
+
+    it("ignores lines that only start with inherit", function()
+        assert.are.same({}, yocto.inherited_classes({ "inherited = 'foo'", "INHERIT += 'foo'" }))
+    end)
+end)
+
+describe("yocto.function_doc()", function()
+    local function doc_of(lines)
+        return yocto.function_doc(lines, yocto.find_function(lines, "foo", "bash")[1], "bash")
+    end
+
+    it("returns the signature and the comment block above it", function()
+        assert.are.same(
+            { signature = "foo() {", doc = "Does foo.\nOutput: logs" },
+            doc_of({ "# License", "", "# Does foo.", "# Output: logs", "foo() {", "}" })
+        )
+    end)
+
+    it("returns only the signature without an adjacent comment", function()
+        assert.are.same({ signature = "foo() {" }, doc_of({ "# License", "", "foo() {", "}" }))
+        assert.are.same({ signature = "foo() {" }, doc_of({ "foo() {", "}" }))
+    end)
+
+    it("returns the comment block at the top of the body", function()
+        assert.are.same({
+            signature = "foo () {",
+            doc = "Create a wrapper.\n\nUseful for relocation.\n\nUsage: foo FILE",
+        }, doc_of({
+            "foo () {",
+            "\t# Create a wrapper.",
+            "\t#",
+            "\t# Useful for relocation.",
+            "\t#",
+            "\t# Usage: foo FILE",
+            "",
+            "\tcmd=$1",
+            "}",
+        }))
+    end)
+
+    it("joins the comments above and at the top of the body", function()
+        assert.are.same(
+            { signature = "foo() {", doc = "Above.\n\nInside." },
+            doc_of({ "# Above.", "foo() {", "\t# Inside.", "\ttrue", "}" })
+        )
+    end)
+
+    it("ignores comments after code in the body", function()
+        assert.are.same({ signature = "foo() {" }, doc_of({ "foo() {", "\ttrue", "\t# later", "}" }))
+    end)
+
+    local function doc_of(lines, name)
+        return yocto.function_doc(lines, yocto.find_function(lines, name, "python")[1], "python")
+    end
+
+    it("returns the signature and the dedented docstring", function()
+        assert.are.same({
+            signature = "def foo(d, x=None):",
+            doc = "Split packages.\n\nArguments:\n  x -- a value",
+        }, doc_of({
+            "def foo(d, x=None):",
+            '    """',
+            "    Split packages.",
+            "",
+            "    Arguments:",
+            "      x -- a value",
+            '    """',
+            "    pass",
+        }, "foo"))
+    end)
+
+    it("joins a wrapped signature", function()
+        assert.are.same(
+            { signature = "def foo(d,\n        x):" },
+            doc_of({ "def foo(d,", "        x):", "    pass" }, "foo")
+        )
+    end)
+
+    it("reads one-line and single-quoted docstrings", function()
+        assert.are.same(
+            { signature = "def foo(d):", doc = "One line." },
+            doc_of({ "def foo(d):", '    """One line."""' }, "foo")
+        )
+        assert.are.same(
+            { signature = "def foo(d):", doc = "Quoted." },
+            doc_of({ "def foo(d):", "    '''", "    Quoted.", "    '''" }, "foo")
+        )
+    end)
+
+    it("returns only the signature without a docstring", function()
+        assert.are.same({ signature = "def foo(d):" }, doc_of({ "def foo(d):", "    return 1" }, "foo"))
+    end)
+end)
+
+describe("yocto.bblayers()", function()
+    it("lists the layers of a multi-line BBLAYERS with TOPDIR expanded", function()
+        assert.are.same({ "/p/sources/oe-core/meta", "/abs/meta-x" }, yocto.bblayers({
+            "# comment",
+            'BBLAYERS ?= " \\',
+            "  ${TOPDIR}/../sources/oe-core/meta \\",
+            "  /abs/meta-x \\",
+            '  "',
+        }, "/p/build"))
+    end)
+
+    it("appends BBLAYERS += entries", function()
+        assert.are.same(
+            { "/a", "/b" },
+            yocto.bblayers({ 'BBLAYERS = "/a"', 'BBLAYERS += "/b"' }, "/p/build")
+        )
+    end)
+
+    it("expands variables of the same file and skips unknown ones", function()
+        assert.are.same({ "/p/sources/meta-a" }, yocto.bblayers({
+            'BSPDIR := "${TOPDIR}/../sources"',
+            'BBLAYERS = "${BSPDIR}/meta-a ${OTHER}/meta-b ${@d.getVar(\'X\')}/meta-c"',
+        }, "/p/build"))
+    end)
+
+    it("ignores other variables and returns nothing for an empty file", function()
+        assert.are.same({}, yocto.bblayers({ 'BBPATH = "/x"', 'BBFILES ?= "/y"' }, "/p/build"))
+        assert.are.same({}, yocto.bblayers({}, "/p/build"))
     end)
 end)
 
@@ -1381,7 +1378,7 @@ describe("embedded proxy client", function()
         end, messages)
     end
 
-    it("advertises hover support", function()
+    it('supports_method("textDocument/hover")', function()
         start_servers({ language = "python" })
         assert.is_true(proxy_client(recipe_buf):supports_method("textDocument/hover"))
     end)
@@ -2211,7 +2208,7 @@ describe("bitbake project settings", function()
     end)
 end)
 
-describe("project_root", function()
+describe("yocto.project_root()", function()
     local root, write
 
     before_each(function()
@@ -2242,7 +2239,7 @@ describe("project_root", function()
     end)
 end)
 
-describe("bitbake_python_paths", function()
+describe("yocto.bitbake_python_paths()", function()
     local root, write
 
     local function bitbake_at(dir)
@@ -2365,7 +2362,7 @@ describe("bitbake_python_paths", function()
     end)
 end)
 
-describe("project_dir", function()
+describe("yocto.project_dir()", function()
     local root, write
 
     before_each(function()
@@ -2649,7 +2646,7 @@ describe("python servers find bitbake modules of the project", function()
     end)
 end)
 
-describe("oelint output parsing", function()
+describe("oelint.parse()", function()
     local oelint, bufnr
     local NAME = "/tmp/meta/recipes/foo/foo_1.0.bb"
 
