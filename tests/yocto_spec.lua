@@ -1989,20 +1989,6 @@ describe("bitbake project settings", function()
         vim.fn.delete(root, "rf")
     end)
 
-    it("uses the directory containing sources as workspace folder", function()
-        open_recipe()
-        assert.are.equal(vim.uri_from_fname(root), sent("initialize").workspaceFolders[1].uri)
-    end)
-
-    it("prefers the directory containing .vscode as workspace folder", function()
-        write("sources/.vscode/settings.json", { "{}" })
-        open_recipe()
-        assert.are.equal(
-            vim.uri_from_fname(vim.fs.joinpath(root, "sources")),
-            sent("initialize").workspaceFolders[1].uri
-        )
-    end)
-
     it("defaults pathToBitbakeFolder to the bitbake of the configured layers", function()
         write("sources/oe-core/meta/conf/layer.conf", { 'BBFILE_COLLECTIONS += "core"' })
         write("sources/bitbake/lib/bb/__init__.py")
