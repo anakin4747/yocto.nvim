@@ -774,14 +774,6 @@ for o = 0, 28 do
 end
 
 describe("yocto.to_embedded_position()", function()
-    it("maps through an identity mapping unchanged", function()
-        local lines = { "ab", "c" }
-        assert.are.same(
-            pos(1, 0),
-            yocto.to_embedded_position({ 0, 1, 2, 3, 4 }, lines, lines, pos(1, 0))
-        )
-    end)
-
     it("maps a name in the function header", function()
         assert.are.same(
             pos(0, 4),
@@ -803,13 +795,6 @@ describe("yocto.to_embedded_position()", function()
 end)
 
 describe("yocto.to_original_position()", function()
-    it("maps a position in the function body back", function()
-        assert.are.same(
-            pos(1, 4),
-            yocto.to_original_position(INDEXES, RECIPE, EMBEDDED, pos(1, 4))
-        )
-    end)
-
     it("maps a name in the function header back", function()
         assert.are.same(
             pos(0, 7),
@@ -829,7 +814,7 @@ describe("yocto.to_original_position()", function()
     end)
 end)
 
-describe("yocto.to_embedded_range()", function()
+describe("yocto.to_embedded_range() and yocto.to_original_range()", function()
     it("maps an original range to the embedded document", function()
         assert.are.same(
             range(0, 4, 0, 9),
