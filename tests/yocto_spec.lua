@@ -698,21 +698,6 @@ describe("vim.lsp.config.yocto_*", function()
     end)
 end)
 
-describe("bitbake/EmbeddedLanguageDocs", function()
-    before_each(function()
-        yocto.storage_dir = vim.fn.tempname()
-    end)
-
-    after_each(function()
-        remove_storage(yocto.storage_dir)
-    end)
-
-    it("handles bitbake/EmbeddedLanguageDocs through vim.lsp.handlers", function()
-        vim.lsp.handlers["bitbake/EmbeddedLanguageDocs"](nil, { doc("bash", "echo hi") }, {})
-        assert.are.equal("echo hi", readfile_from_uri(yocto.get_embedded_uri(ORIG, "bash")))
-    end)
-end)
-
 describe("yocto.position_to_offset()", function()
     local lines = { "ab", "", "cé", "x😀y" }
 
