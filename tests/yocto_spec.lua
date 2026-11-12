@@ -266,8 +266,10 @@ local function proxy_request(bufnr, method, position, extra)
 end
 
 -- Build a temporary directory tree; returns its root and a writer for it.
-local function temp_tree()
-    local root = vim.fn.tempname()
+-- name defaults to a fresh tempname, whose length grows with the number of
+-- tempnames made before.
+local function temp_tree(name)
+    local root = name and vim.fs.joinpath(vim.fs.dirname(vim.fn.tempname()), name) or vim.fn.tempname()
     vim.fn.mkdir(root, "p")
     return root, function(relpath, lines)
         local path = vim.fs.joinpath(root, relpath)
@@ -470,6 +472,10 @@ local function save_session(session)
     local json = vim.json.encode(session.servers, { indent = "  ", sort_keys = true })
     vim.fn.writefile(vim.split(json, "\n", { plain = true }), session.path)
 end
+
+-- Root of the temp tree of recorded sessions. Recorded embedded docs contain
+-- it, so their character indexes only hold for a root of the recorded length.
+local FIXTURE_ROOT = "lsp"
 
 -- Placeholders for the temp paths of a recipe in temp tree root.
 local function recipe_placeholders(root, recipe_uri)
@@ -2028,7 +2034,7 @@ describe("with recorded language servers", function()
     before_each(function()
         yocto.storage_dir = vim.fn.tempname()
         local write
-        dir, write = temp_tree()
+        dir, write = temp_tree(FIXTURE_ROOT)
         local path = write("foo_1.0.bb", REAL_RECIPE)
         recipe_uri = vim.uri_from_fname(path)
         recipe_buf = vim.fn.bufadd(path)
@@ -2549,7 +2555,7 @@ describe("python servers find bitbake modules of the project", function()
 
     before_each(function()
         yocto.storage_dir = vim.fn.tempname()
-        root, write = temp_tree()
+        root, write = temp_tree(FIXTURE_ROOT)
         write("sources/bitbake/lib/bb/__init__.py", {
             "def note(msg):",
             '    """yocto test doc"""',
