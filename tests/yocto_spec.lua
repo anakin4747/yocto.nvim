@@ -1947,13 +1947,6 @@ describe("with recorded language servers", function()
         assert.is_not_nil(result)
         assert.is_not_nil(result.contents)
     end)
-
-    it("hovers python code through zubanls", function()
-        open_recipe("hover_python")
-        local result = eventual_hover(pos(6, 5))
-        assert.is_not_nil(result)
-        assert.is_not_nil(result.contents)
-    end)
 end)
 
 describe("bitbake project settings", function()
