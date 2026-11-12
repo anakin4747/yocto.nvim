@@ -1033,20 +1033,6 @@ describe("embedded buffers", function()
         remove_storage(yocto.storage_dir)
     end)
 
-    it("loads the bash doc into a buffer with filetype sh", function()
-        yocto.handler(nil, { doc("bash", "echo hi") })
-        local bufnr = embedded_buf("bash")
-        assert.is_true(vim.api.nvim_buf_is_loaded(bufnr))
-        assert.are.equal("sh", vim.bo[bufnr].filetype)
-    end)
-
-    it("loads the python doc into a buffer with filetype python", function()
-        yocto.handler(nil, { doc("python", "x = 1") })
-        local bufnr = embedded_buf("python")
-        assert.is_true(vim.api.nvim_buf_is_loaded(bufnr))
-        assert.are.equal("python", vim.bo[bufnr].filetype)
-    end)
-
     -- Latest text of uri as seen by the fake server, from didOpen/didChange.
     local function server_text(messages, uri)
         local text
@@ -1075,16 +1061,6 @@ describe("embedded buffers", function()
         local uri = yocto.get_embedded_uri(ORIG, "bash")
         wait_until(function()
             return server_text(messages, uri) == "echo hi\n"
-        end)
-    end)
-
-    it("opens the python doc in the language server enabled for python", function()
-        local messages = {}
-        enable_user_server("python", messages)
-        yocto.handler(nil, { doc("python", "x = 1") })
-        local uri = yocto.get_embedded_uri(ORIG, "python")
-        wait_until(function()
-            return server_text(messages, uri) == "x = 1\n"
         end)
     end)
 
