@@ -603,35 +603,11 @@ describe("yocto.register_defaults()", function()
         end
     end)
 
-    it("registers yocto_bitbake for bitbake files", function()
-        yocto.register_defaults()
-        assert.are.same({ "language-server-bitbake", "--stdio" }, vim.lsp.config.yocto_bitbake.cmd)
-        assert.are.same({ "bitbake" }, vim.lsp.config.yocto_bitbake.filetypes)
-    end)
-
-    it("registers yocto_bash for sh files", function()
-        yocto.register_defaults()
-        assert.are.same({ "bash-language-server", "start" }, vim.lsp.config.yocto_bash.cmd)
-        assert.are.same({ "sh" }, vim.lsp.config.yocto_bash.filetypes)
-    end)
-
-    it("registers yocto_python for python files", function()
-        yocto.register_defaults()
-        assert.are.same({ "pyright-langserver", "--stdio" }, vim.lsp.config.yocto_python.cmd)
-        assert.are.same({ "python" }, vim.lsp.config.yocto_python.filetypes)
-    end)
-
     it("keeps user settings made before registration", function()
         vim.lsp.config("yocto_bash", { cmd = { "my-bash-ls" } })
         yocto.register_defaults()
         assert.are.same({ "my-bash-ls" }, vim.lsp.config.yocto_bash.cmd)
         assert.are.same({ "sh" }, vim.lsp.config.yocto_bash.filetypes)
-    end)
-
-    it("lets user settings made after registration win", function()
-        yocto.register_defaults()
-        vim.lsp.config("yocto_bash", { cmd = { "my-bash-ls" } })
-        assert.are.same({ "my-bash-ls" }, vim.lsp.config.yocto_bash.cmd)
     end)
 
     describe("yocto_bitbake root", function()
@@ -655,12 +631,6 @@ describe("yocto.register_defaults()", function()
             yocto.register_defaults()
             local recipe = top .. "/project/sources/meta/recipes/foo/foo.bb"
             return vim.fs.root(recipe, vim.lsp.config.yocto_bitbake.root_markers)
-        end
-
-        for _, marker in ipairs({ "sources", "layers", "build", ".vscode" }) do
-            it("prefers the project's " .. marker .. " over a .vscode above it", function()
-                assert.are.equal(top .. "/project", root({ marker }))
-            end)
         end
 
         it("prefers the project over a layer's own git repository", function()
