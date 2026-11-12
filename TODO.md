@@ -25,6 +25,8 @@ Maybe extending this plugin to support running explicit bitbake commands with:
 ```vim
 :Bitbake
 :Bitbake scan runs the scan
+:Bitbake -e runs bitbake -e
+:Bitbake -e <recipe> runs bitbake -e <recipe>
 ```
 
 ---
@@ -63,3 +65,28 @@ increase that 3s limit
 
 Give a kind notification if the build/conf/bblayers.conf does not exist so that
 if its not working the users at least have a clue
+
+---
+
+vscode-bitbake's activate function does...
+
+1. installs depenedent extensions
+
+2. loads settings
+
+
+
+---
+
+neovim concept of lining up mutliple language servers
+If one language server fails just quietly try the next
+
+while waiting for the language server we see ghost text of which language
+server its currently trying while you are blocked
+
+---
+
+lint python through your language server, zubanls is so good
+bash-language-server already does that with shellcheck and I think shfmt too
+
+Think about formatting in language servers
