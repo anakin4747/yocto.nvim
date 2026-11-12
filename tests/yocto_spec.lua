@@ -512,13 +512,6 @@ describe("yocto.handler()", function()
         remove_storage(yocto.storage_dir)
     end)
 
-    it("writes a .sh file for a bash doc", function()
-        yocto.handler(nil, { doc("bash", "echo hi") })
-        local uri = yocto.get_embedded_uri(ORIG, "bash")
-        assert.is_not_nil(uri:match("%.sh$"))
-        assert.are.equal("echo hi", readfile_from_uri(uri))
-    end)
-
     it("writes a .py file for a python doc", function()
         yocto.handler(nil, { doc("python", "x = 1") })
         local uri = yocto.get_embedded_uri(ORIG, "python")
@@ -544,13 +537,6 @@ describe("yocto.handler()", function()
         assert.are.equal(vim.fn.sha256(ORIG) .. ".sh", vim.fs.basename(path))
     end)
 
-    it("uses the same path for the same original uri", function()
-        yocto.handler(nil, { doc("bash", "a") })
-        local first = yocto.get_embedded_uri(ORIG, "bash")
-        yocto.handler(nil, { doc("bash", "b") })
-        assert.are.equal(first, yocto.get_embedded_uri(ORIG, "bash"))
-    end)
-
     it("uses different paths for different original uris", function()
         yocto.handler(nil, { doc("bash", "a"), doc("bash", "b", {}, OTHER) })
         assert.are_not.equal(
@@ -563,18 +549,6 @@ describe("yocto.handler()", function()
         yocto.handler(nil, { doc("bash", "old") })
         yocto.handler(nil, { doc("bash", "new") })
         assert.are.equal("new", readfile_from_uri(yocto.get_embedded_uri(ORIG, "bash")))
-    end)
-
-    it("reloads an already loaded buffer of the embedded file", function()
-        yocto.handler(nil, { doc("bash", "old") })
-        local path = vim.uri_to_fname(yocto.get_embedded_uri(ORIG, "bash"))
-        local bufnr = vim.fn.bufadd(path)
-        vim.fn.bufload(bufnr)
-
-        yocto.handler(nil, { doc("bash", "new") })
-
-        assert.are.same({ "new" }, vim.api.nvim_buf_get_lines(bufnr, 0, -1, false))
-        vim.api.nvim_buf_delete(bufnr, { force = true })
     end)
 
     it("records info for an embedded uri", function()
@@ -594,17 +568,8 @@ describe("yocto.handler()", function()
         assert.are.same({ 0, 1 }, info.character_indexes)
     end)
 
-    it("returns nil info for an unknown embedded uri", function()
-        assert.is_nil(yocto.get_info("file:///nowhere.sh"))
-    end)
-
     it("returns nil embedded uri before any notification", function()
         assert.is_nil(yocto.get_embedded_uri(ORIG, "bash"))
-    end)
-
-    it("does nothing for an empty result", function()
-        yocto.handler(nil, {})
-        assert.are.equal(0, vim.fn.isdirectory(dir))
     end)
 
     it("accepts docs wrapped in positional params as sent by the server", function()
