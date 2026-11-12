@@ -1,0 +1,49 @@
+From 0bd637cd70e75232f826b2da1986556c29d5d7e2 Mon Sep 17 00:00:00 2001
+From: Anakin Childerhose <anakin@childerhose.ca>
+Date: Thu, 12 Nov 2026 04:09:37 +0000
+Subject: [PATCH] test: print test location in grey
+
+---
+ lua/plenary/busted.lua | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/lua/plenary/busted.lua b/lua/plenary/busted.lua
+index 1fad6a6..5d6cb3d 100644
+--- a/lua/plenary/busted.lua
++++ b/lua/plenary/busted.lua
+@@ -87,6 +87,7 @@ local color_table = {
+   yellow = 33,
+   green = 32,
+   red = 31,
++  grey = 90,
+ }
+ 
+ local color_string = function(color, str)
+@@ -171,6 +172,10 @@ local run_each = function(tbl)
+ end
+ 
+ mod.it = function(desc, func)
++  local info = debug.getinfo(2, "Sl")
++  local path = vim.fn.fnamemodify((info.source:gsub("^@", "")), ":.")
++  local location = color_string("grey", string.format("%s:%d", path, info.currentline))
++
+   run_each(current_before_each)
+   local ok, msg, desc_stack = call_inner(desc, func)
+   run_each(current_after_each)
+@@ -188,11 +193,11 @@ mod.it = function(desc, func)
+     to_insert = results.fail
+     test_result.msg = msg
+ 
+-    print(FAIL, table.concat(test_result.descriptions, " "))
++    print(FAIL, table.concat(test_result.descriptions, " ") .. " " .. location)
+     print(indent(msg, 12))
+   else
+     to_insert = results.pass
+-    print(SUCCESS, table.concat(test_result.descriptions, " "))
++    print(SUCCESS, table.concat(test_result.descriptions, " ") .. " " .. location)
+   end
+ 
+   table.insert(to_insert, test_result)
+-- 
+2.56.1
+
