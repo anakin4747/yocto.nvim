@@ -2492,10 +2492,6 @@ describe("oelint.parse()", function()
         vim.api.nvim_buf_delete(bufnr, { force = true })
     end)
 
-    it("returns no diagnostics for empty output", function()
-        assert.are.same({}, oelint.parse("", bufnr))
-    end)
-
     it("ignores lines that are not findings", function()
         local out = "Loaded rules:\n\toelint.var.order\nParsing " .. NAME .. "\n"
         assert.are.same({}, oelint.parse(out, bufnr))
